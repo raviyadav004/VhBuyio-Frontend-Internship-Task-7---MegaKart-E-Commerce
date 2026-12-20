@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🛍️ MegaKart
 
 > **A Modern E-Commerce Storefront & Shopping Experience**
@@ -1058,3 +1059,6 @@ The following improvements can extend MegaKart beyond its current frontend demon
 **MegaKart — Building a Better Digital Shopping Experience.** 💜
 
 *Designed with attention to detail. Built with modern frontend technologies.*
+=======
+# VhBuyio-Frontend-Internship-Task-7---MegaKart-E-Commerce
+>>>>>>> 6f66b691fbb0b7203a6549bdc6e5a5e0ab2ebe0c
