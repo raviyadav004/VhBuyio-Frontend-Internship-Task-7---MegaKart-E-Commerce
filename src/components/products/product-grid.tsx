@@ -1,0 +1,15 @@
+"use client"
+
+import { useEffect, useMemo, useState } from "react"
+import type { Product } from "@/types"
+import { ProductCard } from "./product-card"
+import { ADMIN_PRODUCTS_KEY, toStoreProduct, slugify, type LocalAdminProduct } from "@/lib/admin-catalog"
+
+interface ProductGridProps { products: Product[]; localCategory?: string; localCategoryName?: string; localCategorySlug?: string; localSearch?: string; localSort?: string; localPage?: number; localMinPrice?: number; localMaxPrice?: number; localInStock?: boolean; featuredOnly?: boolean }
+export function ProductGrid({ products, localCategory, localCategoryName, localCategorySlug, localSearch, localSort, localPage = 1, localMinPrice, localMaxPrice, localInStock, featuredOnly = false }: ProductGridProps) {
+ const [localProducts,setLocalProducts]=useState<Product[]>([]);
+ useEffect(()=>{ const read=()=>{ try { const raw=localStorage.getItem(ADMIN_PRODUCTS_KEY); const items=raw?JSON.parse(raw):[]; if(Array.isArray(items))setLocalProducts(items.map((item:LocalAdminProduct)=>toStoreProduct(item))) } catch { setLocalProducts([]) } }; read(); window.addEventListener("storage",read); window.addEventListener("megakart-admin-catalog-updated",read); return()=>{window.removeEventListener("storage",read);window.removeEventListener("megakart-admin-catalog-updated",read)} },[]);
+ const merged=useMemo(()=>{ const existing=new Set(products.map(p=>p.id)); let extras=localProducts.filter(p=>localPage<=1&&!existing.has(p.id)&&(!featuredOnly||p.featured)&&(!localCategory||p.categoryIds.some(id=>{const map:Record<string,string>={electronics:"cat-1",clothing:"cat-2","home-kitchen":"cat-3",accessories:"cat-4","food-drink":"cat-6"};return id===map[localCategory]}))&&(!localCategoryName||p.tags.some(tag=>tag.toLowerCase()===localCategoryName.toLowerCase()))&&(!localCategorySlug||slugify(p.tags[0]??"")===localCategorySlug||(localCategorySlug==="clothing"&&slugify(p.tags[0]??"")==="fashion"))&&(!localSearch||`${p.name} ${p.description} ${p.tags.join(" ")}`.toLowerCase().includes(localSearch.toLowerCase()))&&(localMinPrice===undefined||(p.variants[0]?.price??0)>=localMinPrice)&&(localMaxPrice===undefined||(p.variants[0]?.price??0)<=localMaxPrice)&&(!localInStock||(p.variants[0]?.inventory.quantity??0)>0)); if(localSort){extras=[...extras].sort((a,b)=>{const pa=a.variants[0]?.price??0,pb=b.variants[0]?.price??0;switch(localSort){case "price-asc":return pa-pb;case "price-desc":return pb-pa;case "name":return a.name.localeCompare(b.name);default:return new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()}})} return [...products,...extras] },[products,localProducts,localCategory,localCategoryName,localCategorySlug,localSearch,localSort,localPage,localMinPrice,localMaxPrice,localInStock,featuredOnly]);
+ if (merged.length === 0) return <div className="py-16 text-center"><p className="text-muted-foreground">No products found.</p></div>
+ return <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">{merged.map(product=><ProductCard key={product.id} product={product}/>)}</div>
+}
